@@ -1,10 +1,10 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api'
+  baseURL: import.meta.env.VITE_API_URL || '/api'
 });
 
-// Intercept requests to attach JWT token
+// Attach JWT token to outgoing requests
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('vshare_token');
@@ -16,5 +16,5 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-export const BACKEND_URL = 'http://localhost:5000';
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 export default api;

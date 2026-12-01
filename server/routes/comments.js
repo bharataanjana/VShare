@@ -1,12 +1,16 @@
 import express from 'express';
 import Comment from '../models/Comment.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
+import { isValidId } from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/comments/video/:videoId - get all comments for a video
 router.get('/video/:videoId', optionalAuth, async (req, res) => {
   try {
+    if (!isValidId(req.params.videoId)) {
+      return res.status(400).json({ message: 'Invalid video ID' });
+    }
     const comments = await Comment.find({ videoId: req.params.videoId })
       .populate('authorId', 'username avatarUrl')
       .sort({ createdAt: -1 });
@@ -22,12 +26,15 @@ router.post('/', protect, async (req, res) => {
   try {
     const { text, videoId, parentId } = req.body;
 
-    if (!text || !videoId) {
+    if (!text || !text.trim() || !videoId) {
       return res.status(400).json({ message: 'Comment text and videoId are required' });
+    }
+    if (!isValidId(videoId) || (parentId && !isValidId(parentId))) {
+      return res.status(400).json({ message: 'Invalid ID' });
     }
 
     const comment = await Comment.create({
-      text,
+      text: text.trim(),
       videoId,
       authorId: req.user._id,
       parentId: parentId || null
@@ -44,6 +51,9 @@ router.post('/', protect, async (req, res) => {
 // DELETE /api/comments/:id
 router.delete('/:id', protect, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid comment ID' });
+    }
     const comment = await Comment.findById(req.params.id);
     if (!comment) return res.status(404).json({ message: 'Comment not found' });
 
@@ -52,7 +62,6 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     await Comment.findByIdAndDelete(req.params.id);
-    // Also delete any direct replies
     await Comment.deleteMany({ parentId: req.params.id });
 
     res.json({ message: 'Comment deleted' });

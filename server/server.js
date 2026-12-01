@@ -46,7 +46,7 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static(path.join(__dirname, 'uploads')));
 
-// Routes
+// API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/videos', videoRoutes);
 app.use('/api/comments', commentRoutes);
@@ -55,13 +55,24 @@ app.use('/api/interactions', interactionRoutes);
 app.use('/api/users', userRoutes);
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'VSHARE API is running', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Handle multer and general API errors as JSON
+app.use((err, req, res, next) => {
+  if (err?.name === 'MulterError') {
+    const msg = err.code === 'LIMIT_FILE_SIZE'
+      ? 'File too large. Maximum allowed size is 500MB.'
+      : err.message;
+    return res.status(400).json({ message: msg });
+  }
+  if (err) {
+    return res.status(err.status || 400).json({ message: err.message || 'Request failed' });
+  }
+  next();
 });
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`===============================================`);
-  console.log(`🚀 VSHARE Server running on http://localhost:${PORT}`);
-  console.log(`🎥 Video Streaming & Transcoding Engine Online`);
-  console.log(`===============================================`);
+  console.log(`VShare server listening on http://localhost:${PORT}`);
 });

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import UploadModal from './components/UploadModal';
@@ -16,25 +16,33 @@ export default function App() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const handleOpenUpload = () => {
     if (!user) {
-      window.location.href = '/login';
+      navigate('/login');
       return;
     }
     setIsUploadOpen(true);
   };
 
-  const handleUploadSuccess = () => {
-    window.location.reload();
+  const handleUploadSuccess = (uploadedVideo) => {
+    if (uploadedVideo?._id) {
+      navigate('/watch/' + uploadedVideo._id);
+    } else {
+      navigate('/');
+    }
   };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col selection:bg-red-500 selection:text-white">
-      <Navbar onOpenUpload={handleOpenUpload} />
+      <Navbar
+        onOpenUpload={handleOpenUpload}
+        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+      />
 
       <div className="flex flex-1">
-        <Sidebar isOpen={sidebarOpen} />
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         <main className="flex-1 flex flex-col min-w-0 bg-zinc-950">
           <Routes>

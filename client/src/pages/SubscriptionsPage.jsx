@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import VideoCard from '../components/VideoCard';
 import { Users, Compass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -35,9 +36,9 @@ export default function SubscriptionsPage() {
         <Compass className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
         <h2 className="text-lg font-bold text-white mb-1">Subscriptions Feed</h2>
         <p className="text-xs text-zinc-500 mb-4">Sign in to view new releases from your favorite creators.</p>
-        <a href="/login" className="px-5 py-2 rounded-full bg-red-600 text-white text-xs font-semibold">
+        <Link to="/login" className="inline-block px-5 py-2 rounded-full bg-red-600 text-white text-xs font-semibold">
           Sign In
-        </a>
+        </Link>
       </div>
     );
   }

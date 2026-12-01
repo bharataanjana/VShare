@@ -102,8 +102,8 @@ export default function Home({ onOpenUpload }) {
           <h3 className="text-lg font-bold text-white mb-2">No videos found</h3>
           <p className="text-xs text-zinc-400 mb-6">
             {searchQuery
-              ? 'No media matches your search query. Try different keywords or categories.'
-              : 'Be the pioneer creator! Upload raw video and launch your custom HLS stream.'}
+              ? 'No videos match your search. Try different keywords or categories.'
+              : 'No videos uploaded yet. Upload your first video to get started.'}
           </p>
           <button
             onClick={onOpenUpload}

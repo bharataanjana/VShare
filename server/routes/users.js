@@ -3,12 +3,16 @@ import User from '../models/User.js';
 import Video from '../models/Video.js';
 import Watchlist from '../models/Watchlist.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
+import { isValidId } from '../utils/validators.js';
 
 const router = express.Router();
 
 // GET /api/users/channel/:id - creator channel details & videos
 router.get('/channel/:id', optionalAuth, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid channel ID' });
+    }
     const user = await User.findById(req.params.id).select('-password');
     if (!user) return res.status(404).json({ message: 'Channel not found' });
 
@@ -30,9 +34,14 @@ router.put('/profile', protect, async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const { bio, avatarUrl, channelBanner } = req.body;
-    if (bio !== undefined) user.bio = bio;
-    if (avatarUrl) user.avatarUrl = avatarUrl;
-    if (channelBanner) user.channelBanner = channelBanner;
+    if (bio !== undefined) {
+      if (String(bio).length > 500) {
+        return res.status(400).json({ message: 'Bio cannot exceed 500 characters' });
+      }
+      user.bio = String(bio).trim();
+    }
+    if (avatarUrl) user.avatarUrl = String(avatarUrl).trim();
+    if (channelBanner) user.channelBanner = String(channelBanner).trim();
 
     await user.save();
     res.json({

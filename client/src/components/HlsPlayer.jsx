@@ -35,6 +35,13 @@ export default function HlsPlayer({ video }) {
     const videoEl = videoRef.current;
     if (!videoEl) return;
 
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setBuffered(0);
+    setQualities([]);
+    setSelectedQuality(-1);
+
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
@@ -59,7 +66,6 @@ export default function HlsPlayer({ video }) {
       });
 
       hls.on(Hls.Events.ERROR, (event, data) => {
-        console.warn('HLS encountered error:', data);
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
@@ -89,7 +95,49 @@ export default function HlsPlayer({ video }) {
         hlsRef.current = null;
       }
     };
-  }, [hlsUrl, fallbackUrl]);
+  }, [video?._id, hlsUrl, fallbackUrl]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+
+      const videoEl = videoRef.current;
+      if (!videoEl) return;
+
+      if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (videoEl.paused) {
+          videoEl.play();
+        } else {
+          videoEl.pause();
+        }
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        toggleMute();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        videoEl.currentTime = Math.min(videoEl.duration || 0, videoEl.currentTime + 5);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        videoEl.currentTime = Math.max(0, videoEl.currentTime - 5);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMuted, volume]);
 
   const handleTimeUpdate = () => {
     const videoEl = videoRef.current;

@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import bcrypt from 'bcryptjs';
 import User from './models/User.js';
 import Video from './models/Video.js';
 import Comment from './models/Comment.js';
@@ -23,9 +22,6 @@ const seedData = async () => {
     await Interaction.deleteMany({});
 
     console.log('[Seed] Cleared existing data');
-
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash('password123', salt);
 
     const userBharat = await User.create({
       username: 'bharat_anjana',
@@ -118,17 +114,17 @@ const seedData = async () => {
 
     await Comment.create([
       {
-        text: 'Incredible breakdown of HLS adaptive streaming! The custom player controls with speed switcher are super smooth.',
+        text: 'Really clear explanation of how HLS segmentation works in practice.',
         authorId: userSiddhi._id,
         videoId: createdVideos[0]._id
       },
       {
-        text: 'The FFmpeg multi-resolution pipeline is clean. Loving the dark UI!',
+        text: 'Thanks for sharing the FFmpeg flags, helped me debug my own stream setup.',
         authorId: userAlex._id,
         videoId: createdVideos[0]._id
       },
       {
-        text: 'React 19 with Tailwind makes building these interfaces so fast and modular.',
+        text: 'Clean component structure! Looking forward to the next part.',
         authorId: userBharat._id,
         videoId: createdVideos[1]._id
       }

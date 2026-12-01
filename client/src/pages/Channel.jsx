@@ -16,12 +16,14 @@ export default function Channel({ onOpenUpload }) {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [bioInput, setBioInput] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [editingVideo, setEditingVideo] = useState(null);
+  const [editForm, setEditForm] = useState({ title: '', description: '', category: 'Technology', tags: '' });
 
   const isOwner = user && user._id === id;
 
   useEffect(() => {
     fetchChannel();
-  }, [id]);
+  }, [id, user?._id]);
 
   const fetchChannel = async () => {
     try {
@@ -72,6 +74,28 @@ export default function Channel({ onOpenUpload }) {
       setVideos(videos.filter((v) => v._id !== videoId));
     } catch (err) {
       alert('Failed to delete video');
+    }
+  };
+
+  const openEditVideo = (video) => {
+    setEditingVideo(video);
+    setEditForm({
+      title: video.title || '',
+      description: video.description || '',
+      category: video.category || 'Technology',
+      tags: Array.isArray(video.tags) ? video.tags.join(', ') : ''
+    });
+  };
+
+  const handleSaveVideoEdit = async (e) => {
+    e.preventDefault();
+    if (!editingVideo) return;
+    try {
+      const res = await api.put('/videos/' + editingVideo._id, editForm);
+      setVideos(videos.map((v) => (v._id === editingVideo._id ? { ...v, ...res.data } : v)));
+      setEditingVideo(null);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to update video');
     }
   };
 
@@ -166,13 +190,22 @@ export default function Channel({ onOpenUpload }) {
                 <div key={video._id} className="relative group/edit">
                   <VideoCard video={{ ...video, creatorId: channelData }} />
                   {isOwner && (
-                    <button
-                      onClick={() => handleDeleteVideo(video._id)}
-                      className="absolute top-2 right-2 p-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-white opacity-0 group-hover/edit:opacity-100 transition-opacity shadow-lg cursor-pointer"
-                      title="Delete video"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover/edit:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => openEditVideo(video)}
+                        className="p-2 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 shadow-lg cursor-pointer"
+                        title="Edit video"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteVideo(video._id)}
+                        className="p-2 rounded-lg bg-red-600/90 hover:bg-red-600 text-white shadow-lg cursor-pointer"
+                        title="Delete video"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -257,6 +290,77 @@ export default function Channel({ onOpenUpload }) {
           <div className="mt-6 pt-4 border-t border-zinc-800 text-xs text-zinc-500">
             <span>Channel registered: </span>
             <span>{new Date(channelData.createdAt).toLocaleDateString()}</span>
+          </div>
+        </div>
+      )}
+
+      {editingVideo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-white mb-4">Edit Video Details</h3>
+            <form onSubmit={handleSaveVideoEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Description</label>
+                <textarea
+                  rows="3"
+                  value={editForm.description}
+                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Category</label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-500"
+                  >
+                    <option value="Technology">Technology</option>
+                    <option value="Coding">Coding</option>
+                    <option value="Gaming">Gaming</option>
+                    <option value="Education">Education</option>
+                    <option value="Music">Music</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="General">General</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Tags</label>
+                  <input
+                    type="text"
+                    value={editForm.tags}
+                    onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}
+                    className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-red-500"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingVideo(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

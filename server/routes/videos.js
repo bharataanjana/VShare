@@ -1,24 +1,35 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
 import Video from '../models/Video.js';
-import User from '../models/User.js';
+import Comment from '../models/Comment.js';
+import Interaction from '../models/Interaction.js';
+import Watchlist from '../models/Watchlist.js';
 import { protect, optionalAuth } from '../middleware/auth.js';
 import { uploadMedia } from '../middleware/upload.js';
 import { transcodeToHLS, generateThumbnail } from '../services/transcoder.js';
-import path from 'path';
+import { isValidId, escapeRegex } from '../utils/validators.js';
 
 const router = express.Router();
 
-// GET /api/videos - public feed with search, category, and tag filters
+const removeLocalFile = (relativeUrl) => {
+  if (!relativeUrl || !relativeUrl.startsWith('/uploads/')) return;
+  const fullPath = path.join(process.cwd(), relativeUrl.replace(/^\//, ''));
+  fs.promises.unlink(fullPath).catch(() => {});
+};
+
+// GET /api/videos - feed with optional search, category, tag, and creator filters
 router.get('/', async (req, res) => {
   try {
     const { search, category, tag, creator, sort } = req.query;
     const query = {};
 
-    if (search) {
+    if (search && search.trim()) {
+      const safe = escapeRegex(search.trim());
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { tags: { $in: [new RegExp(search, 'i')] } }
+        { title: { $regex: safe, $options: 'i' } },
+        { description: { $regex: safe, $options: 'i' } },
+        { tags: { $in: [new RegExp(safe, 'i')] } }
       ];
     }
 
@@ -31,6 +42,9 @@ router.get('/', async (req, res) => {
     }
 
     if (creator) {
+      if (!isValidId(creator)) {
+        return res.status(400).json({ message: 'Invalid creator ID' });
+      }
       query.creatorId = creator;
     }
 
@@ -65,19 +79,22 @@ router.get('/trending', async (req, res) => {
   }
 });
 
-// GET /api/videos/:id - get single video & increment view count
+// GET /api/videos/:id - get single video and increment view count
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
-    const video = await Video.findById(req.params.id)
-      .populate('creatorId', 'username avatarUrl subscribersCount bio channelBanner');
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid video ID' });
+    }
+
+    const video = await Video.findByIdAndUpdate(
+      req.params.id,
+      { $inc: { viewsCount: 1 } },
+      { new: true }
+    ).populate('creatorId', 'username avatarUrl subscribersCount bio channelBanner');
 
     if (!video) {
       return res.status(404).json({ message: 'Video not found' });
     }
-
-    // Increment view count asynchronously
-    video.viewsCount += 1;
-    await video.save();
 
     res.json(video);
   } catch (error) {
@@ -85,7 +102,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
   }
 });
 
-// POST /api/videos/upload - chunked/standard video upload + transcoding pipeline
+// POST /api/videos/upload - upload video and start background HLS transcoding
 router.post(
   '/upload',
   protect,
@@ -96,7 +113,7 @@ router.post(
   async (req, res) => {
     try {
       if (!req.files || !req.files['video']) {
-        return res.status(400).json({ message: 'Raw media video file is required' });
+        return res.status(400).json({ message: 'Video file is required' });
       }
 
       const videoFile = req.files['video'][0];
@@ -104,34 +121,30 @@ router.post(
 
       const { title, description, category, tags } = req.body;
 
-      if (!title) {
+      if (!title || !title.trim()) {
         return res.status(400).json({ message: 'Video title is required' });
       }
 
       const rawVideoUrl = `/${videoFile.path.replace(/\\/g, '/')}`;
       let thumbnailUrl = thumbnailFile ? `/${thumbnailFile.path.replace(/\\/g, '/')}` : '';
 
-      // Parse tags
       let parsedTags = [];
       if (tags) {
         if (Array.isArray(tags)) {
-          parsedTags = tags;
+          parsedTags = tags.map((t) => String(t).trim()).filter(Boolean);
         } else if (typeof tags === 'string') {
           parsedTags = tags.split(',').map((t) => t.trim()).filter(Boolean);
         }
       }
 
-      // If no thumbnail provided, generate one from video
       if (!thumbnailUrl) {
         const thumbName = `thumb_${path.parse(videoFile.filename).name}.jpg`;
-        thumbnailUrl = `/uploads/thumbnails/${thumbName}`;
-        generateThumbnail(videoFile.path, 'uploads/thumbnails', thumbName);
+        thumbnailUrl = await generateThumbnail(videoFile.path, 'uploads/thumbnails', thumbName);
       }
 
-      // Create initial video document
       const video = await Video.create({
-        title,
-        description: description || '',
+        title: title.trim(),
+        description: description ? description.trim() : '',
         thumbnailUrl,
         rawVideoUrl,
         creatorId: req.user._id,
@@ -140,7 +153,6 @@ router.post(
         status: 'processing'
       });
 
-      // Kick off background HLS transcode worker
       transcodeToHLS(videoFile.path, video._id).catch((err) => {
         console.error('[Transcode Worker Error]:', err);
       });
@@ -148,7 +160,7 @@ router.post(
       const populatedVideo = await Video.findById(video._id).populate('creatorId', 'username avatarUrl');
 
       res.status(201).json({
-        message: 'Video uploaded successfully. HLS transcoding pipeline started in background.',
+        message: 'Video uploaded. Transcoding started in background.',
         video: populatedVideo
       });
     } catch (error) {
@@ -161,6 +173,10 @@ router.post(
 // PUT /api/videos/:id - update video metadata
 router.put('/:id', protect, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid video ID' });
+    }
+
     const video = await Video.findById(req.params.id);
     if (!video) return res.status(404).json({ message: 'Video not found' });
 
@@ -169,10 +185,17 @@ router.put('/:id', protect, async (req, res) => {
     }
 
     const { title, description, category, tags } = req.body;
-    if (title) video.title = title;
+    if (title !== undefined) {
+      if (!title.trim()) return res.status(400).json({ message: 'Title cannot be empty' });
+      video.title = title.trim();
+    }
     if (description !== undefined) video.description = description;
     if (category) video.category = category;
-    if (tags) video.tags = Array.isArray(tags) ? tags : tags.split(',').map((t) => t.trim());
+    if (tags !== undefined) {
+      video.tags = Array.isArray(tags)
+        ? tags.map((t) => String(t).trim()).filter(Boolean)
+        : String(tags).split(',').map((t) => t.trim()).filter(Boolean);
+    }
 
     await video.save();
     res.json(video);
@@ -181,9 +204,13 @@ router.put('/:id', protect, async (req, res) => {
   }
 });
 
-// DELETE /api/videos/:id - delete video
+// DELETE /api/videos/:id - delete video and clean up stored media & references
 router.delete('/:id', protect, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid video ID' });
+    }
+
     const video = await Video.findById(req.params.id);
     if (!video) return res.status(404).json({ message: 'Video not found' });
 
@@ -191,7 +218,18 @@ router.delete('/:id', protect, async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to delete this video' });
     }
 
-    await Video.findByIdAndDelete(req.params.id);
+    await Promise.all([
+      Video.findByIdAndDelete(req.params.id),
+      Comment.deleteMany({ videoId: video._id }),
+      Interaction.deleteMany({ videoId: video._id }),
+      Watchlist.deleteMany({ videoId: video._id })
+    ]);
+
+    removeLocalFile(video.rawVideoUrl);
+    removeLocalFile(video.thumbnailUrl);
+    const hlsDir = path.join(process.cwd(), 'uploads', 'hls', video._id.toString());
+    fs.promises.rm(hlsDir, { recursive: true, force: true }).catch(() => {});
+
     res.json({ message: 'Video removed successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });

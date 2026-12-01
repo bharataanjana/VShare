@@ -1,65 +1,43 @@
-# 🎬 VSHARE — High-Performance Video Streaming Platform
+# VSHARE
 
-**VSHARE** is a modern full-stack web application for media streaming, video sharing, and community engagement built on **React 19**, **Tailwind CSS**, **Node.js/Express**, **FFmpeg HLS Transcoder Engine**, and **MongoDB**.
+VSHARE is a full-stack video sharing and streaming web application built with React, Tailwind CSS, Node.js, Express, FFmpeg, and MongoDB.
 
----
+## Features
 
-## 🌟 Key Features
+- **Adaptive HLS Video Player**: Playback via `hls.js` with playback speed controls (0.5x to 2x), quality selection, and keyboard shortcuts (`Space`/`K` play/pause, `F` fullscreen, `M` mute, Left/Right arrows to seek).
+- **Video Upload & Transcoding**: Upload `.mp4`, `.mkv`, `.avi`, `.mov`, or `.webm` videos. Background FFmpeg worker generates `.m3u8` playlists, `.ts` segments, and an automatic thumbnail when none is provided.
+- **User Accounts & Channels**: JWT authentication with bcrypt password hashing, creator channel pages, bio editing, and video management (edit/delete).
+- **Social Interactions**: Likes, dislikes, nested comment replies, channel subscriptions, and a personal watchlist.
 
-- **⚡ Custom HLS Web Player**:
-  - Buffer-free adaptive streaming via `hls.js`
-  - Speed selector (0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x)
-  - Multi-resolution stream quality switcher (Auto, 720p, 480p, 360p)
-  - Keyboard shortcuts (Space: Play/Pause, F: Fullscreen, M: Mute)
-- **🎥 Chunked Upload & Transcoding Pipeline**:
-  - Supports raw video uploads (`.mp4`, `.mkv`, `.avi`, `.mov`)
-  - Automated background segmentation into `.m3u8` playlists and `.ts` slices
-  - Auto poster frame generation from video at 1s timestamp
-- **🔐 Secure Authentication & JWT Sessions**:
-  - Encrypted bcrypt password hashing
-  - Stateless Bearer JWT tokens
-- **👥 Engagement Engine**:
-  - Nested micro-comment layer with delete controls
-  - Real-time like & dislike counters
-  - Channel subscriptions with subscriber counts
-  - Personalized persistent watchlist
-- **🎨 Modern UI/UX**:
-  - Dark mode aesthetic tailored for media consumption
-  - Responsive creator studio channel dashboards
+## Tech Stack
 
----
+- **Frontend**: React 19, Vite, Tailwind CSS, React Router, Axios, hls.js, Lucide Icons
+- **Backend**: Node.js, Express, Mongoose, Multer, fluent-ffmpeg, JWT, bcryptjs
+- **Database**: MongoDB
 
-## 🛠️ Tech Stack
+## Running Locally
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 19, Vite, Tailwind CSS, Lucide Icons, Hls.js, Axios, React Router 7 |
-| **Backend** | Node.js (v22), Express.js, Fluent-FFmpeg, @ffmpeg-installer/ffmpeg, Multer, JWT, Bcrypt |
-| **Database** | MongoDB & Mongoose |
+### 1. Backend API (Port 5000)
 
----
-
-## 🚀 Quick Start Guide
-
-### 1. Start the Backend API (Port 5000)
 ```bash
 cd server
 npm install
-node seed.js    # Populates initial demo creators, channels, and videos
-npm start       # or 'npm run dev'
+node seed.js
+npm run dev
 ```
 
-### 2. Start the Frontend Client (Port 5173)
+### 2. Frontend Client (Port 5173)
+
 ```bash
 cd client
 npm install
 npm run dev
 ```
-Visit **`http://localhost:5173`** in your browser.
 
----
+Open `http://localhost:5173` in your browser.
 
-## 👤 Demo Login Credentials
-- **Lead Systems Engineer:** `bharat@vshare.io` / `password123`
-- **Internal Guide:** `siddhi@vshare.io` / `password123`
-- **Creator Channel:** `alex@vshare.io` / `password123`
+## Demo Accounts
+
+- `bharat@vshare.io` / `password123`
+- `siddhi@vshare.io` / `password123`
+- `alex@vshare.io` / `password123`

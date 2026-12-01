@@ -43,7 +43,7 @@ export default function UploadModal({ isOpen, onClose, onUploadSuccess }) {
       formData.append('category', category);
       formData.append('tags', tags);
 
-      await api.post('/videos/upload', formData, {
+      const res = await api.post('/videos/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         onUploadProgress: (progressEvent) => {
           const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -52,7 +52,12 @@ export default function UploadModal({ isOpen, onClose, onUploadSuccess }) {
       });
 
       setIsUploading(false);
-      onUploadSuccess();
+      setVideoFile(null);
+      setThumbnailFile(null);
+      setTitle('');
+      setDescription('');
+      setTags('');
+      onUploadSuccess(res.data?.video);
       onClose();
     } catch (err) {
       setIsUploading(false);

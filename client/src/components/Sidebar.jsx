@@ -4,7 +4,7 @@ import { Home, Compass, Bookmark, Tv, Code, Gamepad2, Music, GraduationCap, Cpu 
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
-export default function Sidebar({ isOpen }) {
+export default function Sidebar({ isOpen, onClose }) {
   const { user } = useAuth();
   const [subscriptions, setSubscriptions] = useState([]);
 
@@ -25,10 +25,17 @@ export default function Sidebar({ isOpen }) {
       : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900');
 
   return (
-    <aside
-      className={'fixed lg:sticky top-16 z-30 h-[calc(100vh-4rem)] w-60 border-r border-zinc-800/70 bg-zinc-950 p-4 flex flex-col justify-between overflow-y-auto transition-transform duration-200 ' +
-        (isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}
-    >
+    <>
+      {isOpen && (
+        <div
+          onClick={onClose}
+          className="fixed inset-0 z-20 bg-black/60 lg:hidden"
+        />
+      )}
+      <aside
+        className={'fixed lg:sticky top-16 z-30 h-[calc(100vh-4rem)] w-60 border-r border-zinc-800/70 bg-zinc-950 p-4 flex flex-col justify-between overflow-y-auto transition-transform duration-200 ' +
+          (isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}
+      >
       <div className="space-y-6">
         <div className="space-y-1">
           <NavLink to="/" end className={navClass}>
@@ -104,11 +111,10 @@ export default function Sidebar({ isOpen }) {
         )}
       </div>
 
-      <div className="border-t border-zinc-800/80 pt-4 text-[11px] text-zinc-400 space-y-1 px-1">
-        <p className="font-semibold text-zinc-300">VSHARE Platform v1.0</p>
-        <p>Built with React 19, Node & HLS Core</p>
-        <p className="text-zinc-400">Lead: Bharat Anjana</p>
+      <div className="border-t border-zinc-800/80 pt-4 text-[11px] text-zinc-500 px-1">
+        <p className="font-semibold text-zinc-400">VSHARE v1.0</p>
       </div>
     </aside>
+    </>
   );
 }
